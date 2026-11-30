@@ -821,7 +821,7 @@ h2.in .w>span{transform:none}
 <script>
 // endpoint: the Google Apps Script web-app URL that forwards requests to Timur's Telegram bot.
 // Empty = fallback mode (the form opens WhatsApp / Telegram / e-mail with a prefilled text).
-const CONTACT = { phone: "79185526632", email: "timur_kam@inbox.ru", endpoint: "" };
+const CONTACT = { phone: "79185526632", email: "timur_kam@inbox.ru", endpoint: "https://script.google.com/macros/s/AKfycbyIdcKBLZcLoVkdxbzZbKJJqd6stf4gdEJEWM9k1qd_KPAaV5EfmEJL19LFByHneMj6RQ/exec" };
 document.getElementById("y").textContent = new Date().getFullYear();
 
 // loader + hero parallax
@@ -963,8 +963,9 @@ form.addEventListener("submit", async e => {
     if (v("website")) return; // spam bot filled the hidden field
     const btn = form.querySelector(".send-direct .btn"); btn.disabled = true; btn.textContent = "Отправляем…";
     try {
-      await fetch(CONTACT.endpoint, { method: "POST", mode: "no-cors", body: new URLSearchParams({
+      const response = await fetch(CONTACT.endpoint, { method: "POST", body: new URLSearchParams({
         topic, city: v("city"), date: d, name: v("name"), phone: v("phone"), reach: form.reach.value, note: v("note"), page: location.href }) });
+      if (!response.ok || (await response.json()).saved !== true) throw new Error("Заявка не сохранена");
       form.classList.add("sent");
     } catch (_) {
       form.classList.remove("direct"); ferr.textContent = "Не получилось отправить. Выберите мессенджер ниже, заявка откроется с готовым текстом.";
