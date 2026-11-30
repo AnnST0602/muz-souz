@@ -794,7 +794,7 @@ h2.in .w>span{transform:none}
 </div>
 <div class="row2">
 <label class="field"><span>Ваше имя</span><input autocomplete="name" name="name"/></label>
-<label class="field"><span>Телефон *</span><input autocomplete="tel" name="phone" placeholder="+7" required="" type="tel"/></label>
+<label class="field"><span>Телефон *</span><input autocomplete="tel" name="phone" placeholder="+7 (___) ___-__-__" inputmode="tel" required="" type="tel"/></label>
 </div>
 <label class="field"><span>Что за праздник</span><textarea name="note" placeholder="Свадьба, 120 гостей, ресторан…"></textarea></label>
 <div class="send-label">Как с вами связаться?</div>
@@ -947,10 +947,54 @@ document.querySelectorAll("[data-request]").forEach(b => b.addEventListener("cli
 document.getElementById("mclose").onclick = closeM;
 modal.addEventListener("click", e => { if (e.target === modal) closeM(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeM(); });
+const phoneInput = form.elements.phone;
+const completePhone = /^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/;
+function formatPhone(value) {
+  let digits = value.replace(/\D/g, "");
+  if (value.trimStart().startsWith("+7") || (digits.length === 11 && /^[78]/.test(digits))) digits = digits.slice(1);
+  digits = digits.slice(0, 10);
+  if (!digits) return "";
+  let result = "+7 (" + digits.slice(0, 3);
+  if (digits.length > 3) result += ") " + digits.slice(3, 6);
+  if (digits.length > 6) result += "-" + digits.slice(6, 8);
+  if (digits.length > 8) result += "-" + digits.slice(8);
+  return result;
+}
+phoneInput.addEventListener("beforeinput", e => {
+  const start = phoneInput.selectionStart, end = phoneInput.selectionEnd;
+  if (start !== end || !phoneInput.value.startsWith("+7 (")) return;
+  if (e.inputType === "deleteContentBackward") {
+    const left = phoneInput.value.slice(0, start);
+    const match = left.match(/\d\D*$/);
+    if (match && match.index >= 4) phoneInput.setSelectionRange(match.index, start);
+  } else if (e.inputType === "deleteContentForward") {
+    const match = phoneInput.value.slice(start).match(/^\D*\d/);
+    if (start >= 4 && match) phoneInput.setSelectionRange(start, start + match[0].length);
+  }
+});
+phoneInput.addEventListener("input", () => {
+  const raw = phoneInput.value;
+  const tail = raw.slice(phoneInput.selectionStart).replace(/\D/g, "").length;
+  if (raw === "8" || raw === "7" || raw === "+7" || raw === "+") { phoneInput.value = "+7 ("; return; }
+  phoneInput.value = formatPhone(raw);
+  let position = phoneInput.value.length;
+  for (let n = 0; n < tail && position > 4; ) {
+    if (/\d/.test(phoneInput.value[--position])) n++;
+  }
+  phoneInput.setSelectionRange(position, position);
+  phoneInput.removeAttribute("aria-invalid");
+});
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const via = (e.submitter && e.submitter.dataset.via) || (CONTACT.endpoint ? "bot" : "wa");
   const v = n => form[n].value.trim();
+  phoneInput.value = formatPhone(phoneInput.value);
+  if (!completePhone.test(phoneInput.value)) {
+    phoneInput.setAttribute("aria-invalid", "true");
+    ferr.textContent = "Введите телефон полностью в формате +7 (999) 123-45-67.";
+    phoneInput.focus();
+    return;
+  }
   const miss = ["city", "date", "phone"].filter(n => !v(n));
   form.querySelectorAll("input").forEach(i => i.style.borderColor = miss.includes(i.name) ? "#e59a7a" : "");
   if (miss.length) { ferr.textContent = "Заполните город, дату и телефон."; return; }
