@@ -311,7 +311,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 .send .btn{padding:14px 10px;font-size:11px;letter-spacing:.14em}
 .form-note{font-size:13px;color:var(--dim);margin:14px 0 0}
 .reach{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.reach label{cursor:pointer}
+.privacy-choice{display:flex;align-items:flex-start;gap:12px;margin:18px 0;font-size:14px;line-height:1.5}.privacy-choice input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}.privacy-choice label{display:block;cursor:pointer}.privacy-choice a{text-decoration:underline}.reach label{cursor:pointer}
 .reach input{position:absolute;opacity:0;pointer-events:none}
 .reach span{display:block;text-align:center;padding:13px 6px;border:1px solid var(--line);font:400 11px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:.25s}
 .reach input:checked+span{border-color:var(--accent);color:var(--text);background:rgba(234,215,189,.08)}
@@ -807,6 +807,11 @@ h2.in .w>span{transform:none}
 </div>
 <input aria-hidden="true" autocomplete="off" class="hp" name="website" tabindex="-1"/>
 <div class="send-direct"><button class="btn solid" data-via="bot" type="submit">Отправить заявку</button></div>
+<div class="privacy-choice">
+  <input id="privacy-consent" name="privacyConsent" type="checkbox" required>
+  <div><label for="privacy-consent">Я даю согласие на обработку персональных данных.</label>
+  <a href="consent.html" target="_blank" rel="noopener">Текст согласия</a> · <a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></div>
+</div>
 <div class="send-label via-label">Отправить через</div>
 <div class="send">
 <button class="btn solid" data-via="wa" type="submit"><svg><use href="#i-wa"></use></svg>WhatsApp</button>
@@ -989,6 +994,11 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   const via = (e.submitter && e.submitter.dataset.via) || (CONTACT.endpoint ? "bot" : "wa");
   const v = n => form[n].value.trim();
+  if (!form.elements.privacyConsent.checked) {
+    ferr.textContent = "Для отправки заявки подтвердите согласие на обработку персональных данных.";
+    form.elements.privacyConsent.focus();
+    return;
+  }
   phoneInput.value = formatPhone(phoneInput.value);
   if (!completePhone.test(phoneInput.value)) {
     phoneInput.setAttribute("aria-invalid", "true");
@@ -1009,7 +1019,7 @@ form.addEventListener("submit", async e => {
     const btn = form.querySelector(".send-direct .btn"); btn.disabled = true; btn.textContent = "Отправляем…";
     try {
       const response = await fetch(CONTACT.endpoint, { method: "POST", body: new URLSearchParams({
-        topic, city: v("city"), date: d, name: v("name"), phone: v("phone"), reach: form.reach.value, note: v("note"), page: location.href }) });
+        topic, city: v("city"), date: d, name: v("name"), phone: v("phone"), reach: form.reach.value, note: [v("note"), "Согласие на обработку данных подтверждено, редакция 02.12.2026"].filter(Boolean).join("\n"), page: location.href }) });
       if (!response.ok || (await response.json()).saved !== true) throw new Error("Заявка не сохранена");
       form.classList.add("sent");
     } catch (_) {
